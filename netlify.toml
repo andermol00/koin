@@ -1,0 +1,27 @@
+# Configuración de despliegue para Netlify
+# Arrastra la carpeta walletflow-netlify a https://app.netlify.com/drop
+
+[build]
+  publish = "."
+
+# El service worker y la app siempre deben recoger cambios nuevos
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

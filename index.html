@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Koin - Finanzas & Apple Wallet</title>
+  <meta name="apple-mobile-web-app-title" content="Koin" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+    }
+
+    /* Pantalla fija tipo app nativa: la página no se mueve ni rebota,
+       solo el contenido interno hace scroll */
+    html, body {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    main {
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Oculta el badge "Powered by Netlify" que se inyecta en el plan gratuito */
+    #nl-badge-frame,
+    [id*="nl-badge"],
+    [class*="nl-badge"],
+    iframe[src*="netlify"] {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    .ios-glass-header {
+      background: rgba(242, 242, 247, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .dark .ios-glass-header {
+      background: rgba(0, 0, 0, 0.82);
+    }
+
+    .ios-glass-tabbar {
+      background: rgba(249, 249, 249, 0.88);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+    .dark .ios-glass-tabbar {
+      background: rgba(24, 24, 26, 0.88);
+    }
+
+    .ios-press {
+      transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.14s ease;
+    }
+    .ios-press:active {
+      transform: scale(0.96);
+      opacity: 0.82;
+    }
+
+    .dynamic-island {
+      transform: translate(-50%, -30px) scale(0.6);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      top: calc(12px + env(safe-area-inset-top));
+    }
+    .dynamic-island.show {
+      transform: translate(-50%, 0) scale(1);
+      opacity: 1;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sheet-panel {
+      transform: translateY(100%);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-backdrop.open .sheet-panel {
+      transform: translateY(0);
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.7; }
+      70% { transform: scale(1.35); opacity: 0; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+    .nfc-pulse {
+      animation: pulseRing 1.6s infinite;
+    }
+
+    .pin-key {
+      width: 72px;
+      height: 72px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      font-size: 26px;
+      font-weight: 500;
+      color: #1C1C1E;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+      transition: transform 0.12s ease, background 0.12s ease;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .pin-key:active {
+      transform: scale(0.93);
+      background: rgba(255, 255, 255, 0.55);
+    }
+    .dark .pin-key {
+      background: rgba(28, 28, 30, 0.92);
+      border-color: rgba(255, 255, 255, 0.1);
+      color: #F5F5F7;
+    }
+    .dark .pin-key:active {
+      background: rgba(44, 44, 46, 0.9);
+    }
+  </style>
+</head>
+<body class="bg-[#F2F2F7] dark:bg-black text-slate-900 dark:text-white antialiased selection:bg-blue-500 selection:text-white min-h-screen flex flex-col">
+
+  <!-- Contenedor Principal Pantalla Completa -->
+  <div id="app-shell" class="relative w-full max-w-[540px] mx-auto h-full overflow-hidden bg-[#F2F2F7] dark:bg-black flex flex-col">
+
+    <!-- ==================== PANTALLA DE CÓDIGO DE 4 DÍGITOS ==================== -->
+    <div id="pin-screen" class="fixed inset-0 z-[100] bg-[#F2F2F7] dark:bg-black flex-col items-center justify-center px-8 hidden">
+      <div class="w-16 h-16 rounded-[18px] bg-gradient-to-br from-[#1C1C1E] to-black text-white flex items-center justify-center text-3xl font-bold shadow-xl mb-5 select-none">K</div>
+      <h2 id="pin-title" class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Crea tu código</h2>
+      <p id="pin-message" class="text-[13px] text-[#8E8E93] mt-1.5 text-center leading-snug">Elige un código de 4 dígitos para entrar</p>
+
+      <div id="pin-dots" class="flex items-center gap-4 mt-8 mb-2 h-4"></div>
+
+      <div class="grid grid-cols-3 gap-3.5 mt-6 w-[264px]">
+        <button onclick="onPinKey('1')" class="pin-key">1</button>
+        <button onclick="onPinKey('2')" class="pin-key">2</button>
+        <button onclick="onPinKey('3')" class="pin-key">3</button>
+        <button onclick="onPinKey('4')" class="pin-key">4</button>
+        <button onclick="onPinKey('5')" class="pin-key">5</button>
+        <button onclick="onPinKey('6')" class="pin-key">6</button>
+        <button onclick="onPinKey('7')" class="pin-key">7</button>
+        <button onclick="onPinKey('8')" class="pin-key">8</button>
+        <button onclick="onPinKey('9')" class="pin-key">9</button>
+        <span></span>
+        <button onclick="onPinKey('0')" class="pin-key">0</button>
+        <button onclick="onPinDelete()" aria-label="Borrar" class="pin-key text-lg">⌫</button>
+      </div>
+
+      <p class="text-[11px] text-[#8E8E93] mt-8 text-center leading-relaxed max-w-[280px]">
+        Se guarda solo en este dispositivo. No se preguntará de nuevo salvo que uses un iPhone nuevo o borres los datos del navegador.
+      </p>
+    </div>
+
+    <!-- Notificación Flotante Tipo Dynamic Island -->
+    <div id="dynamic-island" class="dynamic-island fixed left-1/2 z-50 w-[92%] max-w-[460px] bg-black text-white rounded-[28px] px-4 py-3 shadow-2xl border border-white/15 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="di-icon" class="w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <div class="min-w-0">
+          <p id="di-title" class="text-[12px] font-semibold text-neutral-400 leading-tight truncate">Apple Pay Detectado</p>
+          <p id="di-subtitle" class="text-[13px] font-bold text-white leading-tight truncate">AutoMercado · -₡18,500</p>
+        </div>
+      </div>
+      <span id="di-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/10 text-emerald-300 shrink-0">BAC</span>
+    </div>
+
+    <!-- Barra Superior iOS -->
+    <header class="ios-glass-header sticky top-0 z-30 px-4 pt-3 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8E93]">Finanzas Personales</p>
+          <h1 id="header-title" class="text-[22px] font-bold tracking-tight leading-tight">Resumen</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openExchangeModal()" class="ios-press px-2.5 py-1.5 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.1] text-[12px] font-semibold text-[#007AFF] shadow-2xs">
+            $1 = ₡<span id="header-rate">515</span>
+          </button>
+          <button onclick="toggleTheme()" aria-label="Cambiar tema" class="ios-press w-9 h-9 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.1] flex items-center justify-center text-slate-700 dark:text-slate-200 shadow-2xs">
+            <svg id="theme-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Área de Contenido con Scroll -->
+    <main class="flex-1 min-h-0 px-4 pt-4 pb-28 space-y-5 overflow-y-auto">
+
+      <!-- ==================== VISTA 1: RESUMEN ==================== -->
+      <section id="view-dashboard" class="space-y-5">
+        <!-- Tarjeta Balance Consolidado -->
+        <div class="rounded-[24px] bg-gradient-to-br from-[#1C1C1E] via-[#242428] to-[#121214] text-white p-5 shadow-xl relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-blue-500/20 blur-2xl"></div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-medium text-neutral-400">Patrimonio Total Consolidado</span>
+            <div class="inline-flex rounded-full bg-white/10 p-0.5 text-[11px] font-semibold">
+              <button onclick="setDisplayCurrency('CRC')" id="btn-curr-crc" class="px-2.5 py-0.5 rounded-full bg-white text-black transition">₡ CRC</button>
+              <button onclick="setDisplayCurrency('USD')" id="btn-curr-usd" class="px-2.5 py-0.5 rounded-full text-neutral-300 transition">$ USD</button>
+            </div>
+          </div>
+          <div id="total-balance" class="text-[32px] font-bold tracking-tight mt-1">₡0</div>
+          <div class="grid grid-cols-2 gap-3 mt-4 pt-3.5 border-t border-white/10">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-bold">↓</div>
+              <div>
+                <p class="text-[11px] text-neutral-400">Ingresos (Mes)</p>
+                <p id="month-income" class="text-sm font-bold text-emerald-400">₡0</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center text-sm font-bold">↑</div>
+              <div>
+                <p class="text-[11px] text-neutral-400">Gastos (Mes)</p>
+                <p id="month-expense" class="text-sm font-bold text-rose-400">₡0</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Carrusel Horizontal de Cuentas / Tarjetas -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5 px-1">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[#8E8E93]">Mis Cuentas & Wallet</h2>
+            <button onclick="switchTab('accounts')" class="text-xs font-semibold text-[#007AFF]">Ver todas</button>
+          </div>
+          <div id="dashboard-accounts-carousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+
+        <!-- Banner Rápido de Pago Apple Pay -->
+        <div class="rounded-[20px] bg-white dark:bg-[#1C1C1E] p-4 border border-black/[0.05] dark:border-white/[0.08] flex items-center justify-between gap-3 shadow-2xs">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center font-bold text-base shrink-0"></div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold truncate">Auto-registro Apple Wallet</p>
+              <p class="text-xs text-[#8E8E93] truncate">Simula un cobro contactless al instante</p>
+            </div>
+          </div>
+          <button onclick="triggerSimulatedApplePay()" class="ios-press px-3.5 py-2 rounded-xl bg-[#007AFF] text-white text-xs font-semibold shrink-0">
+            Simular Pago
+          </button>
+        </div>
+
+        <!-- Movimientos Recientes -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5 px-1">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[#8E8E93]">Movimientos Recientes</h2>
+            <button onclick="switchTab('transactions')" class="text-xs font-semibold text-[#007AFF]">Historial</button>
+          </div>
+          <div id="dashboard-recent-tx" class="rounded-[20px] bg-white dark:bg-[#1C1C1E] divide-y divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden border border-black/[0.05] dark:border-white/[0.08]"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 2: CUENTAS ==================== -->
+      <section id="view-accounts" class="hidden space-y-4">
+        <div class="flex items-center justify-between px-1">
+          <p class="text-xs text-[#8E8E93]">Toca una cuenta para editar saldo o etiqueta Wallet</p>
+          <button onclick="openAccountModal()" class="ios-press px-3 py-1.5 rounded-full bg-[#007AFF] text-white text-xs font-semibold">+ Agregar</button>
+        </div>
+        <div id="accounts-full-list" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== VISTA 3: MOVIMIENTOS ==================== -->
+      <section id="view-transactions" class="hidden space-y-3.5">
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="setTxFilter('all')" id="filter-all" class="px-3.5 py-1.5 rounded-full bg-[#007AFF] text-white text-xs font-semibold shrink-0">Todos</button>
+          <button onclick="setTxFilter('expense')" id="filter-expense" class="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1C1C1E] text-xs font-semibold text-[#8E8E93] shrink-0">Gastos</button>
+          <button onclick="setTxFilter('income')" id="filter-income" class="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1C1C1E] text-xs font-semibold text-[#8E8E93] shrink-0">Ingresos</button>
+          <button onclick="setTxFilter('transfer')" id="filter-transfer" class="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1C1C1E] text-xs font-semibold text-[#8E8E93] shrink-0">Transferencias</button>
+        </div>
+        <div id="transactions-full-list" class="rounded-[20px] bg-white dark:bg-[#1C1C1E] divide-y divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden border border-black/[0.05] dark:border-white/[0.08]"></div>
+      </section>
+
+      <!-- ==================== VISTA 4: WALLET / ATAJOS ==================== -->
+      <section id="view-automation" class="hidden space-y-4">
+        <div class="rounded-[22px] bg-white dark:bg-[#1C1C1E] p-4 border border-black/[0.05] dark:border-white/[0.08] space-y-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-blue-500/15 text-[#007AFF] flex items-center justify-center font-bold text-lg">⚡</div>
+            <div>
+              <h3 class="text-base font-bold">Conexión con Apple Wallet</h3>
+              <p class="text-xs text-[#8E8E93]">Automatización nativa con Atajos de iOS</p>
+            </div>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-neutral-300 leading-relaxed">
+            Apple no permite que una página web lea los pagos reales de Wallet (restricción de privacidad de iOS). La forma oficial automática es un <strong>Atajo de iOS</strong>: crea uno llamado <strong>«Registrar pago»</strong> con las acciones <strong>«Pedir entrada»</strong> (comercio y monto) + <strong>«Abrir URL»</strong> usando el enlace de abajo, y agrégalo a tu widget o pantalla de inicio. Cada vez que lo ejecutes, el pago queda registrado solo con animación de Apple Pay.
+          </p>
+          <div id="deeplink-box" class="p-3 rounded-xl bg-[#F2F2F7] dark:bg-black font-mono text-[11px] text-[#007AFF] break-all select-all"></div>
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button onclick="copyShortcutScheme()" class="ios-press py-2.5 px-3 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-xs font-semibold">Copiar Esquema</button>
+            <button onclick="testDeepLinkParam()" class="ios-press py-2.5 px-3 rounded-xl bg-[#007AFF] text-white text-xs font-semibold">Probar Deep Link</button>
+          </div>
+        </div>
+
+        <div class="rounded-[22px] bg-white dark:bg-[#1C1C1E] p-4 border border-black/[0.05] dark:border-white/[0.08] space-y-3">
+          <h3 class="text-sm font-bold">Simulador de Pago en Terminal POS</h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] font-semibold text-[#8E8E93]">Comercio</label>
+              <input id="sim-merchant" type="text" value="AutoMercado" class="mt-1 w-full px-3 py-2 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-sm outline-none" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-[#8E8E93]">Monto</label>
+              <input id="sim-amount" type="number" value="14500" class="mt-1 w-full px-3 py-2 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-sm outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-[#8E8E93]">Tarjeta Apple Wallet</label>
+            <select id="sim-account" class="mt-1 w-full px-3 py-2 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-sm outline-none"></select>
+          </div>
+          <button onclick="runCustomApplePaySim()" class="ios-press w-full py-3 rounded-xl bg-black dark:bg-white text-white dark:text-black text-sm font-bold flex items-center justify-center gap-2">
+            <span> Pay</span> · Pagar Ahora
+          </button>
+        </div>
+
+        <div class="rounded-[22px] bg-white dark:bg-[#1C1C1E] p-4 border border-black/[0.05] dark:border-white/[0.08] flex items-center justify-between">
+          <div>
+            <p class="text-sm font-bold">Restaurar datos demo</p>
+            <p class="text-xs text-[#8E8E93]">Reinicia cuentas y movimientos iniciales</p>
+          </div>
+          <button onclick="askResetDemoData()" class="ios-press px-3 py-2 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-semibold">Reiniciar</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Barra Inferior iOS + Botón Central (+) -->
+    <nav class="ios-glass-tabbar fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[540px] z-30 border-t border-black/[0.08] dark:border-white/[0.1] px-2 pt-2 pb-[calc(10px+env(safe-area-inset-bottom))]">
+      <div class="grid grid-cols-5 items-center text-center">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="ios-press flex flex-col items-center justify-center gap-0.5 text-[#007AFF]">
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          <span class="text-[10px] font-semibold">Resumen</span>
+        </button>
+
+        <button onclick="switchTab('accounts')" id="nav-accounts" class="ios-press flex flex-col items-center justify-center gap-0.5 text-[#8E8E93]">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          <span class="text-[10px] font-semibold">Cuentas</span>
+        </button>
+
+        <div class="flex items-center justify-center -mt-5">
+          <button onclick="openTransactionModal()" aria-label="Nuevo movimiento" class="ios-press w-[52px] h-[52px] rounded-full bg-[#007AFF] text-white shadow-lg shadow-blue-500/35 flex items-center justify-center border-4 border-[#F2F2F7] dark:border-black">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5"/></svg>
+          </button>
+        </div>
+
+        <button onclick="switchTab('transactions')" id="nav-transactions" class="ios-press flex flex-col items-center justify-center gap-0.5 text-[#8E8E93]">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span class="text-[10px] font-semibold">Movimientos</span>
+        </button>
+
+        <button onclick="switchTab('automation')" id="nav-automation" class="ios-press flex flex-col items-center justify-center gap-0.5 text-[#8E8E93]">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span class="text-[10px] font-semibold">Wallet/Atajos</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== MODAL 1: NUEVO MOVIMIENTO / TRANSFERENCIA ==================== -->
+    <div id="modal-transaction" class="sheet-backdrop fixed inset-0 z-50 bg-black/50 flex items-end justify-center" onclick="closeModalOnBackdrop(event, 'modal-transaction')">
+      <div class="sheet-panel w-full max-w-[540px] bg-[#F2F2F7] dark:bg-[#1C1C1E] rounded-t-[28px] p-5 pb-7 shadow-2xl max-h-[88vh] overflow-y-auto space-y-3.5">
+        <div class="w-10 h-1.5 rounded-full bg-neutral-400/50 mx-auto mb-1"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold">Registrar Movimiento</h3>
+          <button onclick="closeModal('modal-transaction')" class="text-sm font-semibold text-[#007AFF]">Cerrar</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/[0.06] dark:bg-white/[0.08] text-xs font-semibold">
+          <button type="button" onclick="setModalTxType('expense')" id="tx-type-expense" class="py-2 rounded-lg bg-white dark:bg-[#2C2C2E] shadow-2xs">Gasto</button>
+          <button type="button" onclick="setModalTxType('income')" id="tx-type-income" class="py-2 rounded-lg text-[#8E8E93]">Ingreso</button>
+          <button type="button" onclick="setModalTxType('transfer')" id="tx-type-transfer" class="py-2 rounded-lg text-[#8E8E93]">Transferir</button>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-[#8E8E93]">Monto</label>
+          <input id="tx-amount" type="number" step="0.01" placeholder="0.00" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#2C2C2E] text-xl font-bold outline-none" />
+        </div>
+
+        <div id="tx-title-group">
+          <label class="text-xs font-semibold text-[#8E8E93]">Comercio o Concepto</label>
+          <input id="tx-title" type="text" placeholder="Ej. Supermercado, Salario..." class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#2C2C2E] text-sm outline-none" />
+        </div>
+
+        <div>
+          <label id="tx-account-label" class="text-xs font-semibold text-[#8E8E93]">Cuenta / Tarjeta</label>
+          <select id="tx-account" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#2C2C2E] text-sm outline-none"></select>
+        </div>
+
+        <div id="tx-to-account-group" class="hidden">
+          <label class="text-xs font-semibold text-[#8E8E93]">Cuenta Destino</label>
+          <select id="tx-to-account" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#2C2C2E] text-sm outline-none"></select>
+        </div>
+
+        <div id="tx-category-group">
+          <label class="text-xs font-semibold text-[#8E8E93]">Categoría</label>
+          <select id="tx-category" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#2C2C2E] text-sm outline-none">
+            <option value="🍔 Alimentación">🍔 Alimentación</option>
+            <option value="⛽ Transporte">⛽ Transporte</option>
+            <option value="🛍️ Compras">🛍️ Compras</option>
+            <option value="💡 Servicios">💡 Servicios</option>
+            <option value="💰 Salario / Ingreso">💰 Salario / Ingreso</option>
+            <option value="🎬 Entretenimiento">🎬 Entretenimiento</option>
+          </select>
+        </div>
+
+        <button onclick="submitTransaction()" class="ios-press w-full py-3.5 rounded-2xl bg-[#007AFF] text-white font-bold text-sm shadow-lg shadow-blue-500/25">
+          Guardar Movimiento
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL 2: CREAR / EDITAR CUENTA ==================== -->
+    <div id="modal-account" class="sheet-backdrop fixed inset-0 z-50 bg-black/50 flex items-end justify-center" onclick="closeModalOnBackdrop(event, 'modal-account')">
+      <div class="sheet-panel w-full max-w-[540px] bg-[#F2F2F7] dark:bg-[#1C1C1E] rounded-t-[28px] p-5 pb-7 shadow-2xl max-h-[88vh] overflow-y-auto space-y-3.5">
+        <div class="w-10 h-1.5 rounded-full bg-neutral-400/50 mx-auto mb-1"></div>
+        <div class="flex items-center justify-between">
+          <h3 id="acc-modal-title" class="text-lg font-bold">Nueva Cuenta</h3>
+          <button onclick="closeModal('modal-account')" class="text-sm font-semibold text-[#007AFF]">Cerrar</button>
+        </div>
+        <input type="hidden" id="acc-edit-id" />
+        <div>
+          <label class="text-xs font-semibold text-[#8E8E93]">Nombre de Cuenta o Tarjeta</label>
+          <input id="acc-name" type="text" placeholder="Ej. Débito BAC Colones" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#2C2C2E] text-sm outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-xs font-semibold text-[#8E8E93]">Etiqueta Wallet / Banco</label>
+            <input id="acc-tag" type="text" placeholder="Ej. BAC, BN, 4821" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#2C2C2E] text-sm outline-none" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[#8E8E93]">Moneda</label>
+            <select id="acc-currency" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#2C2C2E] text-sm outline-none">
+              <option value="CRC">Colones (₡ CRC)</option>
+              <option value="USD">Dólares ($ USD)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-xs font-semibold text-[#8E8E93]">Saldo Actual</label>
+            <input id="acc-balance" type="number" step="0.01" placeholder="0.00" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#2C2C2E] text-sm font-bold outline-none" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[#8E8E93]">Color de Tarjeta</label>
+            <select id="acc-gradient" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#2C2C2E] text-sm outline-none">
+              <option value="from-rose-600 to-red-800">Rojo BAC</option>
+              <option value="from-emerald-600 to-teal-800">Verde BN</option>
+              <option value="from-slate-800 to-neutral-950">Negro Black</option>
+              <option value="from-blue-600 to-indigo-800">Azul Zafiro</option>
+            </select>
+          </div>
+        </div>
+        <button onclick="saveAccount()" class="ios-press w-full py-3.5 rounded-2xl bg-[#007AFF] text-white font-bold text-sm">
+          Guardar Cuenta
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL 3: TASA DE CAMBIO USD -> CRC ==================== -->
+    <div id="modal-exchange" class="sheet-backdrop fixed inset-0 z-50 bg-black/50 flex items-end justify-center" onclick="closeModalOnBackdrop(event, 'modal-exchange')">
+      <div class="sheet-panel w-full max-w-[540px] bg-[#F2F2F7] dark:bg-[#1C1C1E] rounded-t-[28px] p-5 pb-7 shadow-2xl space-y-4">
+        <div class="w-10 h-1.5 rounded-full bg-neutral-400/50 mx-auto"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold">Tipo de Cambio USD → CRC</h3>
+          <button onclick="closeModal('modal-exchange')" class="text-sm font-semibold text-[#007AFF]">Cerrar</button>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[#8E8E93]">Valor de $1 USD en Colones (₡)</label>
+          <input id="exchange-input" type="number" step="0.1" class="mt-1 w-full px-3.5 py-3 rounded-xl bg-white dark:bg-[#2C2C2E] text-xl font-bold outline-none" />
+        </div>
+        <button onclick="saveExchangeRate()" class="ios-press w-full py-3.5 rounded-2xl bg-[#007AFF] text-white font-bold text-sm">
+          Actualizar Tasa
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL 4: ANIMACIÓN APPLE PAY NFC / FACE ID ==================== -->
+    <div id="apple-pay-overlay" class="fixed inset-0 z-50 bg-black/88 backdrop-blur-md hidden flex-col items-center justify-center p-6 text-white">
+      <div class="w-full max-w-[320px] rounded-[24px] bg-gradient-to-br from-rose-600 to-red-900 p-5 shadow-2xl border border-white/20 mb-8">
+        <div class="flex justify-between items-center mb-6">
+          <span class="font-bold text-sm"> Pay</span>
+          <span id="ap-card-tag" class="text-xs bg-white/20 px-2.5 py-0.5 rounded-full font-semibold">BAC •••• 4821</span>
+        </div>
+        <p id="ap-merchant" class="text-lg font-bold">AutoMercado</p>
+        <p id="ap-amount" class="text-2xl font-extrabold mt-0.5">₡14,500</p>
+      </div>
+      <div class="relative flex items-center justify-center w-20 h-20">
+        <div class="nfc-pulse absolute inset-0 rounded-full border-2 border-emerald-400"></div>
+        <div class="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-400 flex items-center justify-center text-emerald-400">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </div>
+      </div>
+      <p class="mt-4 text-sm font-semibold text-emerald-400">Pago aprobado con Face ID</p>
+    </div>
+
+    <!-- ==================== MODAL 5: CONFIRMACIÓN ESTILO ALERTA iOS ==================== -->
+    <div id="modal-confirm" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-6">
+      <div class="w-full max-w-[290px] rounded-[20px] bg-white/95 dark:bg-[#2C2C2E]/95 backdrop-blur-xl text-center overflow-hidden shadow-2xl">
+        <div class="p-5">
+          <h4 id="confirm-title" class="text-base font-bold">¿Confirmar acción?</h4>
+          <p id="confirm-message" class="text-xs text-[#8E8E93] mt-1.5 leading-relaxed">Esta acción actualizará tus registros locales.</p>
+        </div>
+        <div class="grid grid-cols-2 border-t border-black/10 dark:border-white/10 text-sm">
+          <button onclick="closeConfirmDialog()" class="py-3 font-semibold text-[#007AFF] border-r border-black/10 dark:border-white/10">Cancelar</button>
+          <button id="confirm-ok-btn" class="py-3 font-bold text-rose-600 dark:text-rose-400">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ESTADO INICIAL Y PERSISTENCIA
+    // =========================================================================
+    const STORAGE_KEY = 'walletflow_cr_native_v2';
+
+    const DEFAULT_STATE = {
+      theme: 'light',
+      displayCurrency: 'CRC',
+      exchangeRate: 515,
+      activeTab: 'dashboard',
+      txFilter: 'all',
+      modalTxType: 'expense',
+      accounts: [
+        { id: 'acc-bac', name: 'Débito BAC Colones', tag: 'BAC •••• 4821', currency: 'CRC', balance: 485200, gradient: 'from-rose-600 to-red-800' },
+        { id: 'acc-usd', name: 'Mastercard Black USD', tag: 'USD •••• 9014', currency: 'USD', balance: 640.50, gradient: 'from-slate-800 to-neutral-950' },
+        { id: 'acc-bn', name: 'Cuenta Ahorros BN', tag: 'BN •••• 3310', currency: 'CRC', balance: 215000, gradient: 'from-emerald-600 to-teal-800' },
+        { id: 'acc-cash', name: 'Efectivo Billetera', tag: 'Efectivo', currency: 'CRC', balance: 32000, gradient: 'from-blue-600 to-indigo-800' }
+      ],
+      transactions: [
+        { id: 'tx-1', type: 'expense', title: 'AutoMercado', amount: 18500, accountId: 'acc-bac', category: '🍔 Alimentación', source: 'Apple Pay', date: 'Hoy, 18:42' },
+        { id: 'tx-2', type: 'expense', title: 'Uber Eats CR', amount: 12.50, accountId: 'acc-usd', category: '🍔 Alimentación', source: 'Apple Pay', date: 'Hoy, 13:15' },
+        { id: 'tx-3', type: 'income', title: 'Depósito Quincena', amount: 450000, accountId: 'acc-bac', category: '💰 Salario / Ingreso', source: 'Manual', date: 'Ayer' },
+        { id: 'tx-4', type: 'expense', title: 'Estación Servicio Delta', amount: 22000, accountId: 'acc-bn', category: '⛽ Transporte', source: 'Apple Pay', date: '23 Nov' }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...JSON.parse(raw) };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Error guardando estado:', e);
+      }
+    }
+
+    // =========================================================================
+    // 2. FORMATEO DE MONEDA Y TEMA
+    // =========================================================================
+    function formatMoney(amount, currency) {
+      const val = Number(amount) || 0;
+      if (currency === 'USD') {
+        return '$' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      return '₡' + Math.round(val).toLocaleString('es-CR');
+    }
+
+    function convertAmount(amount, fromCurr, toCurr) {
+      if (fromCurr === toCurr) return amount;
+      return fromCurr === 'USD' ? amount * state.exchangeRate : amount / state.exchangeRate;
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      if (state.theme === 'dark') {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    }
+
+    // =========================================================================
+    // 3. NOTIFICACIÓN DYNAMIC ISLAND
+    // =========================================================================
+    let islandTimer = null;
+    function showDynamicIsland(title, subtitle, badge = 'Koin') {
+      const el = document.getElementById('dynamic-island');
+      document.getElementById('di-title').textContent = title;
+      document.getElementById('di-subtitle').textContent = subtitle;
+      document.getElementById('di-badge').textContent = badge;
+      el.classList.add('show');
+      clearTimeout(islandTimer);
+      islandTimer = setTimeout(() => el.classList.remove('show'), 3400);
+    }
+
+    // =========================================================================
+    // 4. NAVEGACIÓN ENTRE PESTAÑAS
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      const views = ['dashboard', 'accounts', 'transactions', 'automation'];
+      const titles = {
+        dashboard: 'Resumen',
+        accounts: 'Mis Cuentas',
+        transactions: 'Movimientos',
+        automation: 'Wallet & Atajos'
+      };
+      views.forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== tabName);
+        const navBtn = document.getElementById('nav-' + v);
+        if (navBtn) {
+          navBtn.classList.toggle('text-[#007AFF]', v === tabName);
+          navBtn.classList.toggle('text-[#8E8E93]', v !== tabName);
+        }
+      });
+      document.getElementById('header-title').textContent = titles[tabName] || 'Koin';
+      saveState();
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO DE VISTAS
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('header-rate').textContent = state.exchangeRate;
+
+      // Botones moneda consolidada
+      const isCRC = state.displayCurrency === 'CRC';
+      document.getElementById('btn-curr-crc').className = isCRC
+        ? 'px-2.5 py-0.5 rounded-full bg-white text-black transition'
+        : 'px-2.5 py-0.5 rounded-full text-neutral-300 transition';
+      document.getElementById('btn-curr-usd').className = !isCRC
+        ? 'px-2.5 py-0.5 rounded-full bg-white text-black transition'
+        : 'px-2.5 py-0.5 rounded-full text-neutral-300 transition';
+
+      // Totales consolidados
+      let totalConsolidated = 0;
+      state.accounts.forEach(acc => {
+        totalConsolidated += convertAmount(acc.balance, acc.currency, state.displayCurrency);
+      });
+
+      let totalIncome = 0;
+      let totalExpense = 0;
+      state.transactions.forEach(tx => {
+        const acc = state.accounts.find(a => a.id === tx.accountId) || state.accounts[0];
+        if (!acc) return;
+        const val = convertAmount(tx.amount, acc.currency, state.displayCurrency);
+        if (tx.type === 'income') totalIncome += val;
+        if (tx.type === 'expense') totalExpense += val;
+      });
+
+      document.getElementById('total-balance').textContent = formatMoney(totalConsolidated, state.displayCurrency);
+      document.getElementById('month-income').textContent = formatMoney(totalIncome, state.displayCurrency);
+      document.getElementById('month-expense').textContent = formatMoney(totalExpense, state.displayCurrency);
+
+      renderAccounts();
+      renderTransactions();
+      populateAccountSelects();
+    }
+
+    function renderAccounts() {
+      const carousel = document.getElementById('dashboard-accounts-carousel');
+      const fullList = document.getElementById('accounts-full-list');
+      carousel.innerHTML = '';
+      fullList.innerHTML = '';
+
+      state.accounts.forEach(acc => {
+        // Card compacta carrusel
+        carousel.innerHTML += `
+          <div onclick="openAccountModal('${acc.id}')" class="ios-press min-w-[168px] rounded-[20px] bg-gradient-to-br ${acc.gradient} text-white p-3.5 shadow-md cursor-pointer shrink-0">
+            <div class="flex items-center justify-between text-[11px] text-white/80 mb-3">
+              <span class="font-semibold truncate">${acc.tag}</span>
+              <span class="px-1.5 py-0.5 rounded bg-white/15 font-bold">${acc.currency}</span>
+            </div>
+            <p class="text-xs font-medium text-white/90 truncate">${acc.name}</p>
+            <p class="text-lg font-bold tracking-tight mt-0.5">${formatMoney(acc.balance, acc.currency)}</p>
+          </div>
+        `;
+
+        // Card detallada pestaña Cuentas
+        fullList.innerHTML += `
+          <div onclick="openAccountModal('${acc.id}')" class="ios-press rounded-[22px] bg-gradient-to-br ${acc.gradient} text-white p-4 shadow-md cursor-pointer flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-semibold bg-white/15 px-2.5 py-0.5 rounded-full">${acc.tag}</span>
+              <h3 class="text-base font-bold mt-2">${acc.name}</h3>
+              <p class="text-2xl font-extrabold tracking-tight mt-0.5">${formatMoney(acc.balance, acc.currency)}</p>
+            </div>
+            <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center text-sm">✎</div>
+          </div>
+        `;
+      });
+    }
+
+    function renderTransactions() {
+      const recentBox = document.getElementById('dashboard-recent-tx');
+      const fullBox = document.getElementById('transactions-full-list');
+      recentBox.innerHTML = '';
+      fullBox.innerHTML = '';
+
+      const buildItemHTML = (tx) => {
+        const acc = state.accounts.find(a => a.id === tx.accountId) || state.accounts[0];
+        const curr = acc ? acc.currency : 'CRC';
+        const isInc = tx.type === 'income';
+        const isTrf = tx.type === 'transfer';
+        const sign = isInc ? '+' : (isTrf ? '⇄ ' : '-');
+        const amtColor = isInc ? 'text-emerald-600 dark:text-emerald-400' : (isTrf ? 'text-[#007AFF]' : 'text-slate-900 dark:text-white');
+        const icon = tx.category ? tx.category.split(' ')[0] : (isInc ? '💰' : '💳');
+
+        return `
+          <div class="px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-lg shrink-0">${icon}</div>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold truncate">${tx.title}</p>
+                <p class="text-[11px] text-[#8E8E93] truncate">${acc ? acc.name : ''} · ${tx.source || 'Manual'} · ${tx.date}</p>
+              </div>
+            </div>
+            <p class="text-sm font-bold shrink-0 ${amtColor}">${sign}${formatMoney(tx.amount, curr)}</p>
+          </div>
+        `;
+      };
+
+      const recent = state.transactions.slice(0, 4);
+      recentBox.innerHTML = recent.length
+        ? recent.map(buildItemHTML).join('')
+        : '<p class="p-4 text-xs text-center text-[#8E8E93]">Sin movimientos recientes</p>';
+
+      const filtered = state.transactions.filter(tx => state.txFilter === 'all' || tx.type === state.txFilter);
+      fullBox.innerHTML = filtered.length
+        ? filtered.map(buildItemHTML).join('')
+        : '<p class="p-6 text-xs text-center text-[#8E8E93]">No hay movimientos en esta categoría</p>';
+    }
+
+    function populateAccountSelects() {
+      const options = state.accounts.map(a => `<option value="${a.id}">${a.name} (${a.currency})</option>`).join('');
+      document.getElementById('tx-account').innerHTML = options;
+      document.getElementById('tx-to-account').innerHTML = options;
+      document.getElementById('sim-account').innerHTML = options;
+      if (state.accounts.length > 1) {
+        document.getElementById('tx-to-account').selectedIndex = 1;
+      }
+    }
+
+    function setDisplayCurrency(curr) {
+      state.displayCurrency = curr;
+      saveState();
+      renderAll();
+    }
+
+    function setTxFilter(filter) {
+      state.txFilter = filter;
+      ['all', 'expense', 'income', 'transfer'].forEach(f => {
+        const btn = document.getElementById('filter-' + f);
+        btn.className = f === filter
+          ? 'px-3.5 py-1.5 rounded-full bg-[#007AFF] text-white text-xs font-semibold shrink-0'
+          : 'px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1C1C1E] text-xs font-semibold text-[#8E8E93] shrink-0';
+      });
+      renderTransactions();
+    }
+
+    // =========================================================================
+    // 6. MODALES Y ACCIONES DE USUARIO
+    // =========================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+    function closeModalOnBackdrop(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function openTransactionModal() {
+      setModalTxType('expense');
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-title').value = '';
+      openModal('modal-transaction');
+    }
+
+    function setModalTxType(type) {
+      state.modalTxType = type;
+      ['expense', 'income', 'transfer'].forEach(t => {
+        document.getElementById('tx-type-' + t).className = t === type
+          ? 'py-2 rounded-lg bg-white dark:bg-[#2C2C2E] shadow-2xs'
+          : 'py-2 rounded-lg text-[#8E8E93]';
+      });
+      document.getElementById('tx-to-account-group').classList.toggle('hidden', type !== 'transfer');
+      document.getElementById('tx-category-group').classList.toggle('hidden', type === 'transfer');
+      document.getElementById('tx-account-label').textContent = type === 'transfer' ? 'Cuenta Origen' : 'Cuenta / Tarjeta';
+    }
+
+    function submitTransaction() {
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      if (!amount || amount <= 0) {
+        showDynamicIsland('Monto inválido', 'Ingresa una cantidad mayor a 0', 'Aviso');
+        return;
+      }
+
+      const type = state.modalTxType;
+      const accountId = document.getElementById('tx-account').value;
+      const fromAcc = state.accounts.find(a => a.id === accountId);
+      if (!fromAcc) return;
+
+      if (type === 'transfer') {
+        const toId = document.getElementById('tx-to-account').value;
+        const toAcc = state.accounts.find(a => a.id === toId);
+        if (!toAcc || toAcc.id === fromAcc.id) {
+          showDynamicIsland('Destino inválido', 'Elige una cuenta destino diferente', 'Aviso');
+          return;
+        }
+        const converted = convertAmount(amount, fromAcc.currency, toAcc.currency);
+        fromAcc.balance -= amount;
+        toAcc.balance += converted;
+        state.transactions.unshift({
+          id: 'tx-' + Date.now(),
+          type: 'transfer',
+          title: `Transferencia → ${toAcc.name}`,
+          amount,
+          accountId: fromAcc.id,
+          category: '⇄ Transferencia',
+          source: 'Manual',
+          date: 'Ahora'
+        });
+        showDynamicIsland('Transferencia Exitosa', `${formatMoney(amount, fromAcc.currency)} → ${toAcc.name}`, 'Transfer');
+      } else {
+        const title = document.getElementById('tx-title').value.trim() || (type === 'income' ? 'Ingreso' : 'Gasto');
+        const category = document.getElementById('tx-category').value;
+        fromAcc.balance += type === 'income' ? amount : -amount;
+        state.transactions.unshift({
+          id: 'tx-' + Date.now(),
+          type,
+          title,
+          amount,
+          accountId: fromAcc.id,
+          category,
+          source: 'Manual',
+          date: 'Ahora'
+        });
+        showDynamicIsland(
+          type === 'income' ? 'Ingreso Registrado' : 'Gasto Registrado',
+          `${title} · ${type === 'income' ? '+' : '-'}${formatMoney(amount, fromAcc.currency)}`,
+          fromAcc.tag.split(' ')[0]
+        );
+      }
+
+      saveState();
+      renderAll();
+      closeModal('modal-transaction');
+    }
+
+    function openAccountModal(editId = '') {
+      document.getElementById('acc-edit-id').value = editId;
+      if (editId) {
+        const acc = state.accounts.find(a => a.id === editId);
+        document.getElementById('acc-modal-title').textContent = 'Editar Cuenta';
+        document.getElementById('acc-name').value = acc.name;
+        document.getElementById('acc-tag').value = acc.tag;
+        document.getElementById('acc-currency').value = acc.currency;
+        document.getElementById('acc-balance').value = acc.balance;
+        document.getElementById('acc-gradient').value = acc.gradient;
+      } else {
+        document.getElementById('acc-modal-title').textContent = 'Nueva Cuenta';
+        document.getElementById('acc-name').value = '';
+        document.getElementById('acc-tag').value = '';
+        document.getElementById('acc-currency').value = 'CRC';
+        document.getElementById('acc-balance').value = '';
+      }
+      openModal('modal-account');
+    }
+
+    function saveAccount() {
+      const editId = document.getElementById('acc-edit-id').value;
+      const name = document.getElementById('acc-name').value.trim();
+      if (!name) return;
+      const tag = document.getElementById('acc-tag').value.trim() || 'Wallet';
+      const currency = document.getElementById('acc-currency').value;
+      const balance = parseFloat(document.getElementById('acc-balance').value) || 0;
+      const gradient = document.getElementById('acc-gradient').value;
+
+      if (editId) {
+        const acc = state.accounts.find(a => a.id === editId);
+        if (acc) Object.assign(acc, { name, tag, currency, balance, gradient });
+      } else {
+        state.accounts.push({ id: 'acc-' + Date.now(), name, tag, currency, balance, gradient });
+      }
+
+      saveState();
+      renderAll();
+      closeModal('modal-account');
+      showDynamicIsland('Cuenta Guardada', `${name} (${formatMoney(balance, currency)})`, 'Cuentas');
+    }
+
+    function openExchangeModal() {
+      document.getElementById('exchange-input').value = state.exchangeRate;
+      openModal('modal-exchange');
+    }
+
+    function saveExchangeRate() {
+      const val = parseFloat(document.getElementById('exchange-input').value);
+      if (val && val > 0) {
+        state.exchangeRate = val;
+        saveState();
+        renderAll();
+        closeModal('modal-exchange');
+        showDynamicIsland('Tasa Actualizada', `$1 USD = ₡${val}`, 'CRC/USD');
+      }
+    }
+
+    // =========================================================================
+    // 7. INTEGRACIÓN APPLE WALLET / ATAJOS / SIMULADOR
+    // =========================================================================
+    function recordApplePayTransaction(merchant, amount, cardHint) {
+      const cleanAmt = parseFloat(String(amount).replace(/[^0-9.-]/g, ''));
+      if (!cleanAmt || cleanAmt <= 0) return;
+
+      const hint = (cardHint || '').toLowerCase();
+      const targetAcc = state.accounts.find(a =>
+        (hint && a.tag.toLowerCase().includes(hint)) ||
+        (hint && a.name.toLowerCase().includes(hint))
+      ) || state.accounts[0];
+
+      targetAcc.balance -= cleanAmt;
+      state.transactions.unshift({
+        id: 'tx-' + Date.now(),
+        type: 'expense',
+        title: merchant || 'Pago Apple Wallet',
+        amount: cleanAmt,
+        accountId: targetAcc.id,
+        category: '🛍️ Compras',
+        source: 'Apple Pay',
+        date: 'Ahora'
+      });
+
+      saveState();
+      renderAll();
+      showDynamicIsland('Apple Pay Detectado', `${merchant} · -${formatMoney(cleanAmt, targetAcc.currency)}`, targetAcc.tag.split(' ')[0]);
+    }
+
+    function triggerSimulatedApplePay() {
+      const acc = state.accounts[0];
+      playApplePayOverlay('AutoMercado', 16800, acc);
+    }
+
+    function runCustomApplePaySim() {
+      const merchant = document.getElementById('sim-merchant').value.trim() || 'Comercio POS';
+      const amount = parseFloat(document.getElementById('sim-amount').value) || 5000;
+      const accId = document.getElementById('sim-account').value;
+      const acc = state.accounts.find(a => a.id === accId) || state.accounts[0];
+      playApplePayOverlay(merchant, amount, acc);
+    }
+
+    function playApplePayOverlay(merchant, amount, acc) {
+      const overlay = document.getElementById('apple-pay-overlay');
+      document.getElementById('ap-card-tag').textContent = acc.tag;
+      document.getElementById('ap-merchant').textContent = merchant;
+      document.getElementById('ap-amount').textContent = formatMoney(amount, acc.currency);
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+        recordApplePayTransaction(merchant, amount, acc.tag);
+      }, 1350);
+    }
+
+    function testDeepLinkParam() {
+      recordApplePayTransaction('Starbucks Escazú', 4650, 'BAC');
+    }
+
+    function copyShortcutScheme() {
+      const text = getDeepLinkURL();
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showDynamicIsland('Enlace Copiado', 'Pégalo en «Abrir URL» del Atajo', 'Portapapeles');
+    }
+
+    function processIncomingShortcutURLParams() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const monto = params.get('monto') || params.get('amount');
+        if (!monto) return;
+        const comercio = params.get('comercio') || params.get('merchant') || 'Pago Apple Wallet';
+        const tarjeta = params.get('tarjeta') || params.get('card') || '';
+        const isUnlocked = localStorage.getItem(UNLOCK_KEY) === '1';
+        if (isUnlocked) {
+          recordApplePayTransaction(comercio, monto, tarjeta);
+        } else {
+          pendingTxParams = { monto, comercio, tarjeta };
+        }
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function getDeepLinkURL() {
+      return (window.location.origin || '') + '/?monto=[Monto]&comercio=[Comercio]&tarjeta=[Tarjeta]';
+    }
+
+    function fillDeepLinkBox() {
+      const box = document.getElementById('deeplink-box');
+      if (box) box.textContent = getDeepLinkURL();
+    }
+
+    function askResetDemoData() {
+      const modal = document.getElementById('modal-confirm');
+      document.getElementById('confirm-title').textContent = '¿Restaurar datos demo?';
+      document.getElementById('confirm-message').textContent = 'Se reemplazarán las cuentas y movimientos actuales por los valores iniciales.';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        saveState();
+        applyTheme();
+        renderAll();
+        closeConfirmDialog();
+        showDynamicIsland('Datos Restaurados', 'Cuentas y saldos reiniciados', 'OK');
+      };
+    }
+
+    function closeConfirmDialog() {
+      const modal = document.getElementById('modal-confirm');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 8. CÓDIGO DE 4 DÍGITOS (SE GUARDA UNA VEZ POR DISPOSITIVO)
+    // =========================================================================
+    const PIN_KEY = 'walletflow_pin_v1';
+    const UNLOCK_KEY = 'walletflow_session_v1';
+    let pinMode = 'create'; // create | confirm | unlock
+    let pinEntered = '';
+    let pinFirst = '';
+    let pendingTxParams = null;
+
+    function hashPin(pin) {
+      let h = 5381;
+      const s = 'walletflow:' + pin;
+      for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+      return h.toString(16);
+    }
+
+    function renderPinDots() {
+      const dots = document.getElementById('pin-dots');
+      if (!dots) return;
+      dots.innerHTML = [0, 1, 2, 3].map(i =>
+        `<span class="w-3 h-3 rounded-full transition-colors ${i < pinEntered.length ? 'bg-[#007AFF]' : 'bg-black/15 dark:bg-white/20'}"></span>`
+      ).join('');
+    }
+
+    function setPinMessage(text) {
+      document.getElementById('pin-message').textContent = text;
+    }
+
+    function showPinScreen() {
+      const el = document.getElementById('pin-screen');
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function hidePinScreen() {
+      const el = document.getElementById('pin-screen');
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function initPinScreen() {
+      const stored = localStorage.getItem(PIN_KEY);
+      const unlocked = localStorage.getItem(UNLOCK_KEY) === '1';
+      if (stored && unlocked) {
+        hidePinScreen();
+        return;
+      }
+      pinMode = stored ? 'unlock' : 'create';
+      pinEntered = '';
+      pinFirst = '';
+      document.getElementById('pin-title').textContent = stored ? 'Bienvenido de nuevo' : 'Crea tu código';
+      setPinMessage(stored ? 'Ingresa tu código de 4 dígitos' : 'Elige un código de 4 dígitos para entrar');
+      renderPinDots();
+      showPinScreen();
+    }
+
+    function onPinKey(k) {
+      if (pinEntered.length >= 4) return;
+      pinEntered += k;
+      renderPinDots();
+      if (pinEntered.length === 4) setTimeout(processPin, 180);
+    }
+
+    function onPinDelete() {
+      pinEntered = pinEntered.slice(0, -1);
+      renderPinDots();
+    }
+
+    function processPin() {
+      const stored = localStorage.getItem(PIN_KEY);
+      if (pinMode === 'create') {
+        pinFirst = pinEntered;
+        pinEntered = '';
+        pinMode = 'confirm';
+        document.getElementById('pin-title').textContent = 'Confirma tu código';
+        setPinMessage('Repite el mismo código de 4 dígitos');
+        renderPinDots();
+      } else if (pinMode === 'confirm') {
+        if (pinEntered === pinFirst) {
+          localStorage.setItem(PIN_KEY, hashPin(pinEntered));
+          localStorage.setItem(UNLOCK_KEY, '1');
+          unlockSuccess();
+        } else {
+          pinEntered = '';
+          pinFirst = '';
+          pinMode = 'create';
+          document.getElementById('pin-title').textContent = 'Crea tu código';
+          setPinMessage('Los códigos no coinciden, inténtalo otra vez');
+          renderPinDots();
+        }
+      } else {
+        if (hashPin(pinEntered) === stored) {
+          localStorage.setItem(UNLOCK_KEY, '1');
+          unlockSuccess();
+        } else {
+          pinEntered = '';
+          setPinMessage('Código incorrecto');
+          renderPinDots();
+        }
+      }
+    }
+
+    function unlockSuccess() {
+      hidePinScreen();
+      showDynamicIsland('Sesión Abierta', 'No se volverá a pedir en este dispositivo', 'Koin');
+      if (pendingTxParams) {
+        const p = pendingTxParams;
+        pendingTxParams = null;
+        setTimeout(() => recordApplePayTransaction(p.comercio, p.monto, p.tarjeta), 600);
+      }
+    }
+
+    // =========================================================================
+    // 9. PWA: SERVICE WORKER + PROFUNDIDAD DE ENLACES
+    // =========================================================================
+    function registerServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    // Elimina el badge "Powered by Netlify" que se inyecta tras el deploy
+    function removeNetlifyBadge() {
+      const kill = (el) => {
+        if (!el || el.nodeType !== 1) return;
+        const hint = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''} ${el.getAttribute ? (el.getAttribute('src') || '') : ''}`;
+        if (/nl-badge|netlify/i.test(hint)) el.remove();
+      };
+      const scan = (root) => {
+        if (!root) return;
+        kill(root);
+        if (root.querySelectorAll) {
+          root.querySelectorAll('[id*="nl-badge"], [class*="nl-badge"], iframe[src*="netlify"]').forEach(kill);
+        }
+      };
+      scan(document.documentElement);
+      if ('MutationObserver' in window) {
+        new MutationObserver((muts) => {
+          muts.forEach((m) => m.addedNodes.forEach((n) => scan(n)));
+        }).observe(document.documentElement, { childList: true, subtree: true });
+      }
+    }
+
+    // =========================================================================
+    // 10. INICIALIZACIÓN DE LA APLICACIÓN
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      initPinScreen();
+      processIncomingShortcutURLParams();
+      renderAll();
+      switchTab(state.activeTab || 'dashboard');
+      fillDeepLinkBox();
+      registerServiceWorker();
+      removeNetlifyBadge();
+
+      // Si la app ya estaba abierta y llega un enlace de pago, procesarlo
+      window.addEventListener('pageshow', () => processIncomingShortcutURLParams());
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) processIncomingShortcutURLParams();
+      });
+
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+        window.Capacitor.Plugins.App.addListener('appUrlOpen', (event) => {
+          if (event && event.url) {
+            try {
+              const urlObj = new URL(event.url);
+              const monto = urlObj.searchParams.get('monto') || urlObj.searchParams.get('amount');
+              const comercio = urlObj.searchParams.get('comercio') || urlObj.searchParams.get('merchant') || 'Apple Wallet';
+              const tarjeta = urlObj.searchParams.get('tarjeta') || urlObj.searchParams.get('card') || '';
+              if (monto) recordApplePayTransaction(comercio, monto, tarjeta);
+            } catch (err) {
+              console.error(err);
+            }
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
